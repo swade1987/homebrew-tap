@@ -50,7 +50,10 @@ jobs:
             exit 1
           fi
           url="https://github.com/$UPSTREAM/archive/refs/tags/$tag.tar.gz"
-          sha256=$(curl --fail --silent --show-error --location "$url" | shasum -a 256 | cut -d ' ' -f 1)
+          # Download to a file first: the step's shell has no pipefail, so piping curl into shasum
+          # would turn a failed download into the checksum of an empty file.
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/source.tar.gz" "$url"
+          sha256=$(shasum -a 256 "$RUNNER_TEMP/source.tar.gz" | cut -d ' ' -f 1)
           {
             echo "tag=$tag"
             echo "url=$url"
