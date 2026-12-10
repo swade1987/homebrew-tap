@@ -1,0 +1,31 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  formula:
+    name: formula
+    # The formula depends on macOS, and whatsapp-mcp links the macOS Accessibility API through cgo.
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Use this checkout as the swade1987/tap tap
+        run: |
+          brew update
+          tap_dir="$(brew --repository)/Library/Taps/swade1987"
+          mkdir -p "$tap_dir"
+          ln -s "$GITHUB_WORKSPACE" "$tap_dir/homebrew-tap"
+          brew trust --formula swade1987/tap/whatsapp-mcp
+      - run: brew audit --strict --online swade1987/tap/whatsapp-mcp
+      - run: brew install --build-from-source swade1987/tap/whatsapp-mcp
+      - run: brew test swade1987/tap/whatsapp-mcp
