@@ -94,8 +94,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.latest.outputs.tag }}
         run: |
-          # The contents API makes the commit as github-actions[bot], and GitHub signs it.
-          blob_sha=$(gh api "repos/$GITHUB_REPOSITORY/contents/$FORMULA?ref=main" --jq .sha)
+          # The contents API makes the commit as github-actions[bot], and GitHub signs it. The blob
+          # sha is the one this run checked out, so if the formula changed on main since, GitHub
+          # rejects the update instead of overwriting that change.
+          blob_sha=$(git rev-parse "HEAD:$FORMULA")
           message=$(printf 'chore(whatsapp-mcp): update to %s\n\nSigned-off-by: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>' "$TAG")
           gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$FORMULA" \
             -f message="$message" \
