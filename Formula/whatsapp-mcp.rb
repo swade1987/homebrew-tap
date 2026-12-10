@@ -3,7 +3,7 @@ class WhatsappMcp < Formula
   homepage "https://github.com/swade1987/whatsapp-mcp"
   url "https://github.com/swade1987/whatsapp-mcp/archive/refs/tags/v1.0.0.tar.gz"
   # PLACEHOLDER: v1.0.0 is not released yet. The bump workflow replaces this with the real checksum.
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  sha256 "6909d367992a9f87b119c8dd51200080c669433ea5c2e33406c7cc125dd944c7"
   license "MIT"
 
   depends_on "go" => :build
