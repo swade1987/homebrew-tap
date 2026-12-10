@@ -1,0 +1,106 @@
+name: bump
+
+# Once a day, and on demand, point the formula at the latest whatsapp-mcp release. The updated
+# formula is installed and tested here before it is committed, so a release that does not build
+# never reaches users. A commit made with GITHUB_TOKEN does not start the tests workflow, which is
+# why the checks run in this job.
+
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bump
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    name: bump
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      # Commit the updated formula to main.
+      contents: write
+    env:
+      FORMULA: Formula/whatsapp-mcp.rb
+      UPSTREAM: swade1987/whatsapp-mcp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find the latest release
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! tag=$(gh api "repos/$UPSTREAM/releases/latest" --jq .tag_name 2>"$RUNNER_TEMP/err.txt"); then
+            if grep -q "HTTP 404" "$RUNNER_TEMP/err.txt"; then
+              echo "::notice::$UPSTREAM has no published release that this token can see; nothing to do."
+              exit 0
+            fi
+            cat "$RUNNER_TEMP/err.txt" >&2
+            exit 1
+          fi
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Unexpected release tag: $tag"
+            exit 1
+          fi
+          url="https://github.com/$UPSTREAM/archive/refs/tags/$tag.tar.gz"
+          # Download to a file first: the step's shell has no pipefail, so piping curl into shasum
+          # would turn a failed download into the checksum of an empty file.
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/source.tar.gz" "$url"
+          sha256=$(shasum -a 256 "$RUNNER_TEMP/source.tar.gz" | cut -d ' ' -f 1)
+          {
+            echo "tag=$tag"
+            echo "url=$url"
+            echo "sha256=$sha256"
+          } >> "$GITHUB_OUTPUT"
+      - name: Update the formula
+        id: update
+        if: steps.latest.outputs.tag != ''
+        env:
+          URL: ${{ steps.latest.outputs.url }}
+          SHA256: ${{ steps.latest.outputs.sha256 }}
+        run: |
+          sed -i '' -E \
+            -e "s|^  url \".*\"$|  url \"$URL\"|" \
+            -e "s|^  sha256 \".*\"$|  sha256 \"$SHA256\"|" \
+            -e '/^  # PLACEHOLDER:/d' \
+            "$FORMULA"
+          if git diff --quiet -- "$FORMULA"; then
+            echo "The formula is already at the latest release."
+            exit 0
+          fi
+          git diff -- "$FORMULA"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Install and test the updated formula
+        if: steps.update.outputs.changed == 'true'
+        run: |
+          brew update
+          tap_dir="$(brew --repository)/Library/Taps/swade1987"
+          mkdir -p "$tap_dir"
+          ln -s "$GITHUB_WORKSPACE" "$tap_dir/homebrew-tap"
+          brew trust --formula swade1987/tap/whatsapp-mcp
+          brew audit --strict --online swade1987/tap/whatsapp-mcp
+          brew install --build-from-source swade1987/tap/whatsapp-mcp
+          brew test swade1987/tap/whatsapp-mcp
+      - name: Commit the updated formula
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.latest.outputs.tag }}
+        run: |
+          # The contents API makes the commit as github-actions[bot], and GitHub signs it. The blob
+          # sha is the one this run checked out, so if the formula changed on main since, GitHub
+          # rejects the update instead of overwriting that change.
+          blob_sha=$(git rev-parse "HEAD:$FORMULA")
+          message=$(printf 'chore(whatsapp-mcp): update to %s\n\nSigned-off-by: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>' "$TAG")
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$FORMULA" \
+            -f message="$message" \
+            -f content="$(base64 < "$FORMULA" | tr -d '\n')" \
+            -f sha="$blob_sha" \
+            -f branch=main
