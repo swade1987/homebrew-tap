@@ -1,0 +1,43 @@
+name: Formula problem
+description: brew install, upgrade, audit or test fails for a formula in this tap.
+title: "bug: "
+labels:
+  - bug
+  - needs-triage
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form when Homebrew itself fails on a formula. For a problem with how a tool behaves once installed, open an issue on that tool's own repository instead.
+  - type: dropdown
+    id: formula
+    attributes:
+      label: Formula
+      options:
+        - whatsapp-mcp
+        - agenc
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command that failed
+      description: For example `brew install swade1987/tap/agenc`.
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: brew config
+      description: The output of `brew config`.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The full output of the failing command, run again with `--verbose`.
+      render: text
+    validations:
+      required: true
