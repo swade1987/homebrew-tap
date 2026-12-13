@@ -18,10 +18,8 @@ class Agenc < Formula
     system "go", "run", "./cmd/genprime"
 
     ENV["CGO_ENABLED"] = "0"
-    ldflags = %W[
-      -s -w
-      -X github.com/odyssey/agenc/internal/version.Version=#{version}
-    ]
+    # std_go_args already adds -s -w.
+    ldflags = "-X github.com/odyssey/agenc/internal/version.Version=#{version}"
     system "go", "build", *std_go_args(ldflags:)
   end
 
