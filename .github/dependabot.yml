@@ -1,0 +1,15 @@
+version: 2
+updates:
+  # The formulae themselves are kept current by bump.yml, not Dependabot.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "ci"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
