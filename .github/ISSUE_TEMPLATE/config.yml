@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: A problem with whatsapp-mcp itself
+    url: https://github.com/swade1987/whatsapp-mcp/issues/new/choose
+    about: Anything about how whatsapp-mcp behaves once installed.
+  - name: A problem with agenc itself
+    url: https://github.com/swade1987/agenc/issues/new/choose
+    about: Anything about how agenc behaves once installed.
+  - name: Report a security vulnerability
+    url: https://github.com/swade1987/homebrew-tap/blob/main/SECURITY.md
+    about: Report vulnerabilities privately, never in a public issue.
