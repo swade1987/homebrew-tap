@@ -11,10 +11,16 @@ permissions:
 
 jobs:
   formula:
-    name: formula
-    # The formula depends on macOS, and whatsapp-mcp links the macOS Accessibility API through cgo.
+    name: formula ${{ matrix.formula }}
+    # Both formulas target macOS, and whatsapp-mcp links the macOS Accessibility API through cgo.
     runs-on: macos-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        formula: [whatsapp-mcp, agenc]
+    env:
+      NAME: ${{ matrix.formula }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,7 +31,7 @@ jobs:
           tap_dir="$(brew --repository)/Library/Taps/swade1987"
           mkdir -p "$tap_dir"
           ln -s "$GITHUB_WORKSPACE" "$tap_dir/homebrew-tap"
-          brew trust --formula swade1987/tap/whatsapp-mcp
-      - run: brew audit --strict --online swade1987/tap/whatsapp-mcp
-      - run: brew install --build-from-source swade1987/tap/whatsapp-mcp
-      - run: brew test swade1987/tap/whatsapp-mcp
+          brew trust --formula "swade1987/tap/$NAME"
+      - run: brew audit --strict --online "swade1987/tap/$NAME"
+      - run: brew install --build-from-source "swade1987/tap/$NAME"
+      - run: brew test "swade1987/tap/$NAME"
