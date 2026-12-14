@@ -38,3 +38,15 @@ jobs:
           # The action looks for commitlint.config.mjs by default and, without it, silently falls
           # back to plain config-conventional, which would ignore this repository's config.
           configFile: ./commitlint.config.cjs
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Lint the commit message the bump workflow writes
+        # That commit only exists after a release, when a lint failure blocks the
+        # formula update, so lint the exact message here, from the script bump.yml uses.
+        # Pin commitlint to the major the action above bundles (19): 21 reads a Signed-off-by line as a
+        # trailer and would pass a message the action fails. Move both together.
+        run: |
+          npm install --no-save --no-package-lock @commitlint/cli@19.8.1 @commitlint/config-conventional@19.8.1
+          .github/scripts/bump-commit-message.sh agenc v0.0.0 swade1987-release-bot 367541123 \
+            | npx --no-install commitlint --config ./commitlint.config.cjs
