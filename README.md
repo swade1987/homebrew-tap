@@ -33,3 +33,8 @@ How the formulae stay current
 -----------------------------
 
 `.github/workflows/bump.yml` runs daily, once per formula. When a project publishes a new release, it points that formula at the new source tarball, installs and tests it, and only then commits the change. `.github/workflows/tests.yml` runs `brew audit --strict --online`, a source build and `brew test` for every formula on every pull request.
+
+License
+-------
+
+The tap's own files, its formulae and workflows, are released under the [BSD 2-Clause License](LICENSE), the license Homebrew's own core tap uses. The software each formula installs keeps its own license: whatsapp-mcp is MIT and agenc is AGPL-3.0.
