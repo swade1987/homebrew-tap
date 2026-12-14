@@ -132,8 +132,9 @@ jobs:
           # the same bot, which is what the DCO check compares it with.
           bot="${APP_SLUG}[bot]"
           bot_id=$(gh api "users/$(printf '%s' "$bot" | sed 's/\[/%5B/; s/\]/%5D/')" --jq .id)
-          title="chore($NAME): update to $TAG"
-          message=$(printf '%s\n\nSigned-off-by: %s <%s+%s@users.noreply.github.com>' "$title" "$bot" "$bot_id" "$bot")
+          # commit-lint.yaml lints this script's output on every pull request.
+          message=$(.github/scripts/bump-commit-message.sh "$NAME" "$TAG" "$APP_SLUG" "$bot_id")
+          title=${message%%$'\n'*}
           gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$FORMULA" \
             -f message="$message" \
             -f content="$(base64 < "$FORMULA" | tr -d '\n')" \
