@@ -3,8 +3,9 @@ name: bump
 # Once a day, and on demand, point each formula at its project's latest release. The updated
 # formula is installed and tested here before it is committed, so a release that does not build
 # never reaches users. Each formula is its own matrix job, so one project's broken release does
-# not hold back the others. A commit made with GITHUB_TOKEN does not start the tests workflow, which is
-# why the checks run in this job.
+# not hold back the others. The change then goes to main through a pull request, like any other: it is
+# opened with the release GitHub App's token, because GitHub runs no workflows on a pull request that
+# GITHUB_TOKEN opens, and auto-merge squashes it once the required checks pass.
 
 on:
   schedule:
@@ -24,8 +25,8 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     permissions:
-      # Commit the updated formula to main.
-      contents: write
+      # Everything that writes uses the App's token, not this one.
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -39,6 +40,19 @@ jobs:
       FORMULA: Formula/${{ matrix.formula }}.rb
       UPSTREAM: ${{ matrix.upstream }}
     steps:
+      # First, so every run, even one with nothing to update, proves the App is installed and its
+      # secrets are set.
+      - name: Create a token for the release App
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          # Commit to the bump branch, then open the pull request and turn on auto-merge.
+          permission-contents: write
+          permission-pull-requests: write
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -98,19 +112,34 @@ jobs:
           brew audit --strict --online "swade1987/tap/$NAME"
           brew install --build-from-source "swade1987/tap/$NAME"
           brew test "swade1987/tap/$NAME"
-      - name: Commit the updated formula
+      - name: Open a pull request with the updated formula
         if: steps.update.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
           TAG: ${{ steps.latest.outputs.tag }}
         run: |
-          # The contents API makes the commit as github-actions[bot], and GitHub signs it. The blob
-          # sha is the one this run checked out, so if the formula changed on main since, GitHub
-          # rejects the update instead of overwriting that change.
-          blob_sha=$(git rev-parse "HEAD:$FORMULA")
-          message=$(printf 'chore(%s): update to %s\n\nSigned-off-by: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>' "$NAME" "$TAG")
+          set -euo pipefail
+          branch="bump/$NAME-$TAG"
+          if [ -n "$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json number --jq '.[].number')" ]; then
+            echo "::notice::A pull request for $NAME $TAG is already open; nothing to do."
+            exit 0
+          fi
+          # A branch left by a closed pull request is replaced, so the new one starts from main.
+          gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$branch" 2>/dev/null || true
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/$branch" -f sha="$GITHUB_SHA" > /dev/null
+          # The contents API commits as the App's bot and GitHub signs the commit. The sign-off names
+          # the same bot, which is what the DCO check compares it with.
+          bot="${APP_SLUG}[bot]"
+          bot_id=$(gh api "users/$(printf '%s' "$bot" | sed 's/\[/%5B/; s/\]/%5D/')" --jq .id)
+          title="chore($NAME): update to $TAG"
+          message=$(printf '%s\n\nSigned-off-by: %s <%s+%s@users.noreply.github.com>' "$title" "$bot" "$bot_id" "$bot")
           gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$FORMULA" \
             -f message="$message" \
             -f content="$(base64 < "$FORMULA" | tr -d '\n')" \
-            -f sha="$blob_sha" \
-            -f branch=main
+            -f sha="$(git rev-parse "HEAD:$FORMULA")" \
+            -f branch="$branch" > /dev/null
+          url=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" --title "$title" \
+            --body "Points \`$FORMULA\` at $UPSTREAM $TAG. The bump workflow installed and tested it before opening this pull request.")
+          gh pr merge "$url" --auto --squash --body ""
+          echo "::notice::Opened $url with auto-merge on."

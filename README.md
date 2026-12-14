@@ -32,7 +32,7 @@ What's in the tap
 How the formulae stay current
 -----------------------------
 
-`.github/workflows/bump.yml` runs daily, once per formula. When a project publishes a new release, it points that formula at the new source tarball, installs and tests it, and only then commits the change. `.github/workflows/tests.yml` runs `brew audit --strict --online`, a source build and `brew test` for every formula on every pull request.
+`.github/workflows/bump.yml` runs daily, once per formula. When a project publishes a new release, it points that formula at the new source tarball, installs and tests it, and only then opens a pull request, which merges itself once its checks pass. `.github/workflows/tests.yml` runs `brew audit --strict --online`, a source build and `brew test` for every formula on every pull request.
 
 License
 -------
