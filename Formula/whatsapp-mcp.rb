@@ -1,8 +1,8 @@
 class WhatsappMcp < Formula
   desc "MCP server that reads WhatsApp desktop chats and places reply drafts"
   homepage "https://github.com/swade1987/whatsapp-mcp"
-  url "https://github.com/swade1987/whatsapp-mcp/archive/refs/tags/v1.1.0.tar.gz"
-  sha256 "026a8721acd8e8003cb9ebd56f4ea1f04926bd6cc56a8a8d94313da4abb1df64"
+  url "https://github.com/swade1987/whatsapp-mcp/archive/refs/tags/v1.2.0.tar.gz"
+  sha256 "4a3505843d5d862336165924ce60e126b89938e59ba480d5615a3142cbe0266a"
   license "MIT"
 
   depends_on "go" => :build
