@@ -1,8 +1,8 @@
 class Agenc < Formula
   desc "Run Claude Code agents as missions in tmux or Rex, from the Mac or the iPhone"
   homepage "https://github.com/swade1987/agenc"
-  url "https://github.com/swade1987/agenc/archive/refs/tags/v1.1.0.tar.gz"
-  sha256 "98338674c3948675b8d32aff882e7560685da43c2518818831b144629b9d79b7"
+  url "https://github.com/swade1987/agenc/archive/refs/tags/v1.1.1.tar.gz"
+  sha256 "df89f2113f799386ded7bac6e889f129a6a357a1654a6827eabba80db04329d6"
   license "AGPL-3.0-only"
 
   depends_on "go" => :build
